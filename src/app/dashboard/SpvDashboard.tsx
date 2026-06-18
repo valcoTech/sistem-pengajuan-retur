@@ -50,6 +50,7 @@ export default function SpvDashboard({ profile, initialData }: SpvDashboardProps
           return [
             {
               "No. RMA": req.rma_number,
+              "Outlet": req.outlet_name || "-",
               "Salesman": req.salesman?.full_name || "-",
               "Principal": req.principal_name || "-",
               "Tanggal Diajukan": new Date(req.created_at).toLocaleDateString("id-ID", {
@@ -70,6 +71,7 @@ export default function SpvDashboard({ profile, initialData }: SpvDashboardProps
 
         return items.map((item) => ({
           "No. RMA": req.rma_number,
+          "Outlet": req.outlet_name || "-",
           "Salesman": req.salesman?.full_name || "-",
           "Principal": req.principal_name || "-",
           "Tanggal Diajukan": new Date(req.created_at).toLocaleDateString("id-ID", {

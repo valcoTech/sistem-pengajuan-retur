@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { updateReturnRequest } from "@/app/retur/actions";
 import { logoutUser } from "@/app/auth/actions";
-import { ReturnRequest, Profile, CreateReturnRequestItemInput, MasterProduct, MasterPrincipal } from "@/types/retur";
+import { ReturnRequest, Profile, CreateReturnRequestItemInput, MasterProduct, MasterOutlet } from "@/types/retur";
 import { toast } from "sonner";
 import Sidebar from "@/components/dashboard/Sidebar";
 import StatCard from "@/components/dashboard/StatCard";
@@ -24,14 +24,16 @@ interface SalesmanDashboardProps {
   profile: Profile;
   initialData: ReturnRequest[];
   masterProducts: MasterProduct[];
-  masterPrincipals: MasterPrincipal[];
+  initialPrincipals: string[];
+  masterOutlets: MasterOutlet[];
 }
 
 export default function SalesmanDashboard({ 
   profile, 
   initialData,
   masterProducts,
-  masterPrincipals
+  initialPrincipals,
+  masterOutlets,
 }: SalesmanDashboardProps) {
   const [activeTab, setActiveTab] = useState<"overview" | "create">("overview");
   const [requests, setRequests] = useState<ReturnRequest[]>(initialData);
@@ -42,6 +44,8 @@ export default function SalesmanDashboard({
 
   // State for items currently in the form (Header-Detail creation/edition)
   const [formItems, setFormItems] = useState<CreateReturnRequestItemInput[]>([]);
+  const [outletName, setOutletName] = useState("");
+  const [outletNameError, setOutletNameError] = useState<string | null>(null);
   const [principalName, setPrincipalName] = useState("");
   const [principalNameError, setPrincipalNameError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -66,6 +70,7 @@ export default function SalesmanDashboard({
       reason: item.reason
     }));
     
+    setOutletName(req.outlet_name || "");
     setPrincipalName(req.principal_name);
     setFormItems(mappedItems);
     setActiveTab("create");
@@ -74,7 +79,9 @@ export default function SalesmanDashboard({
   const handleCancelEdit = () => {
     setEditingRequestId(null);
     setFormItems([]);
+    setOutletName("");
     setPrincipalName("");
+    setOutletNameError(null);
     setPrincipalNameError(null);
     setActiveTab("overview");
   };
@@ -112,7 +119,7 @@ export default function SalesmanDashboard({
         </div>
       </div>
 
-      {/* Sidebar Component (Desktop only, hidden md:flex added inside sidebar) */}
+      {/* Sidebar Component (Desktop only) */}
       <Sidebar
         profile={profile}
         activeTab={activeTab}
@@ -185,13 +192,26 @@ export default function SalesmanDashboard({
               setFormItems={setFormItems}
               isSubmitting={isSubmitting}
               editingRequestId={editingRequestId}
+              outletName={outletName}
+              setOutletName={setOutletName}
+              outletNameError={outletNameError}
               principalName={principalName}
               setPrincipalName={setPrincipalName}
               principalNameError={principalNameError}
               masterProducts={masterProducts}
-              masterPrincipals={masterPrincipals}
+              initialPrincipals={initialPrincipals}
+              masterOutlets={masterOutlets}
               onSubmit={async (e) => {
                 e.preventDefault();
+
+                // Validate outlet
+                if (!outletName || outletName.trim().length < 2) {
+                  setOutletNameError("Nama outlet minimal 2 karakter.");
+                  return;
+                }
+                setOutletNameError(null);
+
+                // Validate principal
                 if (!principalName || principalName.trim().length < 2) {
                   setPrincipalNameError("Nama principal minimal 2 karakter.");
                   return;
@@ -208,6 +228,7 @@ export default function SalesmanDashboard({
                 if (editingRequestId) {
                   const result = await updateReturnRequest({
                     id: editingRequestId,
+                    outlet_name: outletName.trim(),
                     principal_name: principalName.trim(),
                     items: formItems
                   });
@@ -219,6 +240,7 @@ export default function SalesmanDashboard({
                   }
                 } else {
                   const result = await createReturnRequest({
+                    outlet_name: outletName.trim(),
                     principal_name: principalName.trim(),
                     items: formItems
                   });

@@ -11,12 +11,13 @@ export interface MasterProduct {
   id: string;
   product_name: string;
   product_code?: string | null;
+  principal: string;
   created_at?: string;
 }
 
-export interface MasterPrincipal {
+export interface MasterOutlet {
   id: string;
-  principal_name: string;
+  outlet_name: string;
   created_at?: string;
 }
 
@@ -37,6 +38,7 @@ export interface ReturnRequest {
   id: string;
   rma_number: string;
   salesman_id: string;
+  outlet_name: string;
   principal_name: string;
   status: ReturnRequestStatus;
   spv_note?: string | null;
@@ -55,6 +57,7 @@ export interface CreateReturnRequestItemInput {
 }
 
 export interface CreateReturnRequestInput {
+  outlet_name: string;
   principal_name: string;
   items: CreateReturnRequestItemInput[];
 }

@@ -29,6 +29,7 @@ export default function SalesmanHistory({
             <tr className="bg-slate-50/80 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
               <th className="py-4 px-6 w-10"></th>
               <th className="py-4 px-6">RMA Number</th>
+              <th className="py-4 px-6">Outlet</th>
               <th className="py-4 px-6">Principal</th>
               <th className="py-4 px-6">Jumlah Item</th>
               <th className="py-4 px-6">Tanggal Pengajuan</th>
@@ -40,7 +41,7 @@ export default function SalesmanHistory({
           <tbody className="divide-y divide-slate-100 text-sm">
             {requests.length === 0 ? (
               <tr>
-                <td colSpan={8} className="text-center py-10 text-slate-400">
+                <td colSpan={9} className="text-center py-10 text-slate-400">
                   Belum ada data pengajuan retur.
                 </td>
               </tr>
@@ -57,6 +58,7 @@ export default function SalesmanHistory({
                         {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                       </td>
                       <td className="py-4 px-6 font-mono font-semibold text-slate-800">{req.rma_number}</td>
+                      <td className="py-4 px-6 font-semibold text-slate-700">{req.outlet_name || "-"}</td>
                       <td className="py-4 px-6 font-bold text-slate-800">{req.principal_name}</td>
                       <td className="py-4 px-6 font-semibold">{req.items?.length || 0} Produk</td>
                       <td className="py-4 px-6 text-slate-500">
@@ -97,7 +99,7 @@ export default function SalesmanHistory({
 
                     {isExpanded && (
                       <tr className="bg-slate-50/20">
-                        <td colSpan={8} className="p-6">
+                        <td colSpan={9} className="p-6">
                           <div className="border border-slate-200 rounded-xl overflow-hidden shadow-inner bg-white">
                             <table className="w-full text-left text-xs">
                               <thead>

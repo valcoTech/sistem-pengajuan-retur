@@ -32,6 +32,10 @@ export const createReturnRequestItemSchema = z.object({
 
 // Schema for the overall return request containing multiple items
 export const createReturnRequestSchema = z.object({
+  outlet_name: z
+    .string()
+    .min(1, "Nama outlet harus diisi")
+    .min(2, "Nama outlet minimal 2 karakter"),
   principal_name: z
     .string()
     .min(1, "Nama principal harus diisi")

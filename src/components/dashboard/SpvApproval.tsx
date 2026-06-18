@@ -62,10 +62,13 @@ export default function SpvApproval({
                 }}
                 className="p-6 cursor-pointer flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-slate-700"
               >
-                <div className="space-y-1">
+                  <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-slate-100 rounded text-slate-600 border border-slate-200">
                       {req.rma_number}
+                    </span>
+                    <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-sky-50 rounded text-sky-650 border border-sky-100">
+                      Outlet: {req.outlet_name || "-"}
                     </span>
                     <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-violet-50 rounded text-violet-650 border border-violet-100">
                       Principal: {req.principal_name}

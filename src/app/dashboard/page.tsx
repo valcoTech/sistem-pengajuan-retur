@@ -32,16 +32,28 @@ export default async function DashboardPage() {
       .eq("salesman_id", user.id)
       .order("created_at", { ascending: false });
 
+    // Fetch initial master products (first 20)
     const { data: masterProducts } = await supabase
       .from("master_product")
       .select("*")
       .order("product_name", { ascending: true })
       .limit(20);
 
-    const { data: masterPrincipals } = await supabase
-      .from("master_principal")
+    // Fetch distinct principals from master_product
+    const { data: principalRows } = await supabase
+      .from("master_product")
+      .select("principal")
+      .order("principal", { ascending: true });
+
+    const initialPrincipals = [
+      ...new Set((principalRows || []).map((r) => r.principal).filter(Boolean)),
+    ];
+
+    // Fetch initial master outlets
+    const { data: masterOutlets } = await supabase
+      .from("master_outlet")
       .select("*")
-      .order("principal_name", { ascending: true })
+      .order("outlet_name", { ascending: true })
       .limit(20);
 
     return (
@@ -49,7 +61,8 @@ export default async function DashboardPage() {
         profile={profile} 
         initialData={returnRequests || []} 
         masterProducts={masterProducts || []}
-        masterPrincipals={masterPrincipals || []}
+        initialPrincipals={initialPrincipals}
+        masterOutlets={masterOutlets || []}
       />
     );
   } else if (profile.role === "spv") {

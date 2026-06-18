@@ -43,6 +43,7 @@ export async function createReturnRequest(input: CreateReturnRequestInput) {
     .from("return_requests")
     .insert({
       salesman_id: user.id,
+      outlet_name: validation.data.outlet_name,
       principal_name: validation.data.principal_name,
       status: "pending",
     })
@@ -184,10 +185,13 @@ export async function updateReturnRequest(input: UpdateReturnRequestInput) {
     return { error: validation.error.issues[0].message };
   }
 
-  // 4b. Update header principal_name
+  // 4b. Update header
   const { error: headerUpdateError } = await supabase
     .from("return_requests")
-    .update({ principal_name: validation.data.principal_name })
+    .update({
+      outlet_name: validation.data.outlet_name,
+      principal_name: validation.data.principal_name,
+    })
     .eq("id", input.id);
 
   if (headerUpdateError) {
@@ -227,16 +231,25 @@ export async function updateReturnRequest(input: UpdateReturnRequestInput) {
 }
 
 /**
- * Action to search master products with limit (Salesman only)
+ * Search master products filtered by principal (Salesman only)
  */
-export async function searchMasterProducts(query: string) {
+export async function searchMasterProducts(query: string, principal?: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let q = supabase
     .from("master_product")
-    .select("id, product_name, product_code")
-    .ilike("product_name", `%${query}%`)
+    .select("id, product_name, product_code, principal")
     .order("product_name", { ascending: true })
     .limit(20);
+
+  if (query.trim()) {
+    q = q.ilike("product_name", `%${query}%`);
+  }
+
+  if (principal && principal.trim()) {
+    q = q.eq("principal", principal.trim());
+  }
+
+  const { data, error } = await q;
   if (error) {
     console.error("Error searching master products:", error);
     return [];
@@ -245,18 +258,51 @@ export async function searchMasterProducts(query: string) {
 }
 
 /**
- * Action to search master principals with limit (Salesman only)
+ * Get distinct principals from master_product
  */
-export async function searchMasterPrincipals(query: string) {
+export async function searchPrincipals(query?: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("master_principal")
-    .select("id, principal_name")
-    .ilike("principal_name", `%${query}%`)
-    .order("principal_name", { ascending: true })
-    .limit(20);
+
+  // Use RPC or raw query for DISTINCT — but Supabase JS doesn't support DISTINCT natively.
+  // Workaround: fetch all principals and deduplicate on the server side.
+  let q = supabase
+    .from("master_product")
+    .select("principal")
+    .order("principal", { ascending: true });
+
+  if (query && query.trim()) {
+    q = q.ilike("principal", `%${query}%`);
+  }
+
+  const { data, error } = await q;
   if (error) {
-    console.error("Error searching master principals:", error);
+    console.error("Error searching principals:", error);
+    return [];
+  }
+
+  // Deduplicate
+  const uniquePrincipals = [...new Set((data || []).map((d) => d.principal).filter(Boolean))];
+  return uniquePrincipals;
+}
+
+/**
+ * Search master outlets for autocomplete
+ */
+export async function searchMasterOutlets(query: string) {
+  const supabase = await createClient();
+  let q = supabase
+    .from("master_outlet")
+    .select("id, outlet_name")
+    .order("outlet_name", { ascending: true })
+    .limit(20);
+
+  if (query.trim()) {
+    q = q.ilike("outlet_name", `%${query}%`);
+  }
+
+  const { data, error } = await q;
+  if (error) {
+    console.error("Error searching master outlets:", error);
     return [];
   }
   return data;
