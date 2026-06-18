@@ -13,7 +13,7 @@ export const loginUser = async (dataLogin: {
     password: dataLogin.password,
   });
   if (error) return { error: error.message };
-  revalidatePath("/");
+  revalidatePath("/dashboard", "page");
   redirect("/dashboard");
 };
 
@@ -34,7 +34,6 @@ export const registerUser = async (dataRegister: {
     },
   });
   if (error) return { error: error.message };
-  revalidatePath("/");
   redirect("/auth/login");
 };
 
@@ -42,6 +41,5 @@ export const logoutUser = async () => {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (error) return { error: error.message };
-  revalidatePath("/");
   redirect("/auth/login");
 };

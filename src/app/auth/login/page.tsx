@@ -12,10 +12,8 @@ import { LogIn } from "lucide-react";
 import { loginUser } from "../actions";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-  const router = useRouter();
   const {
     register,
     handleSubmit,
@@ -30,8 +28,7 @@ export default function LoginPage() {
       toast.error(result.error);
       return;
     }
-    toast.success("login success redirect to dashboard");
-    router.push("/dashboard");
+    // Server action handles redirect to /dashboard
   };
 
   return (

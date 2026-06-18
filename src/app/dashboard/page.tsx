@@ -23,38 +23,38 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
-  // 3. Load respective data and render dashboard components based on role
+  // 3. Load data in PARALLEL based on role
   if (profile.role === "salesman") {
-    // Fetch return requests made by this salesman and join their items
-    const { data: returnRequests } = await supabase
-      .from("return_requests")
-      .select("*, items:return_request_items(*)")
-      .eq("salesman_id", user.id)
-      .order("created_at", { ascending: false });
-
-    // Fetch initial master products (first 20)
-    const { data: masterProducts } = await supabase
-      .from("master_product")
-      .select("*")
-      .order("product_name", { ascending: true })
-      .limit(20);
-
-    // Fetch distinct principals from master_product
-    const { data: principalRows } = await supabase
-      .from("master_product")
-      .select("principal")
-      .order("principal", { ascending: true });
+    const [
+      { data: returnRequests },
+      { data: masterProducts },
+      { data: principalRows },
+      { data: masterOutlets },
+    ] = await Promise.all([
+      supabase
+        .from("return_requests")
+        .select("*, items:return_request_items(*)")
+        .eq("salesman_id", user.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("master_product")
+        .select("*")
+        .order("product_name", { ascending: true })
+        .limit(20),
+      supabase
+        .from("master_product")
+        .select("principal")
+        .order("principal", { ascending: true }),
+      supabase
+        .from("master_outlet")
+        .select("*")
+        .order("outlet_name", { ascending: true })
+        .limit(20),
+    ]);
 
     const initialPrincipals = [
       ...new Set((principalRows || []).map((r) => r.principal).filter(Boolean)),
     ];
-
-    // Fetch initial master outlets
-    const { data: masterOutlets } = await supabase
-      .from("master_outlet")
-      .select("*")
-      .order("outlet_name", { ascending: true })
-      .limit(20);
 
     return (
       <SalesmanDashboard 
@@ -66,7 +66,6 @@ export default async function DashboardPage() {
       />
     );
   } else if (profile.role === "spv") {
-    // Fetch all return requests, join their items, and get Salesman names
     const { data: returnRequests } = await supabase
       .from("return_requests")
       .select(`
