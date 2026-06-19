@@ -263,26 +263,15 @@ export async function searchMasterProducts(query: string, principal?: string) {
 export async function searchPrincipals(query?: string) {
   const supabase = await createClient();
 
-  // Use RPC or raw query for DISTINCT — but Supabase JS doesn't support DISTINCT natively.
-  // Workaround: fetch all principals and deduplicate on the server side.
-  let q = supabase
-    .from("master_product")
-    .select("principal")
-    .order("principal", { ascending: true });
+  const { data, error } = await supabase
+    .rpc("get_distinct_principals", { search_query: query || "" });
 
-  if (query && query.trim()) {
-    q = q.ilike("principal", `%${query}%`);
-  }
-
-  const { data, error } = await q;
   if (error) {
     console.error("Error searching principals:", error);
     return [];
   }
 
-  // Deduplicate
-  const uniquePrincipals = [...new Set((data || []).map((d) => d.principal).filter(Boolean))];
-  return uniquePrincipals;
+  return (data || []).map((row: any) => row.principal_name);
 }
 
 /**

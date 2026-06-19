@@ -41,10 +41,7 @@ export default async function DashboardPage() {
         .select("*")
         .order("product_name", { ascending: true })
         .limit(20),
-      supabase
-        .from("master_product")
-        .select("principal")
-        .order("principal", { ascending: true }),
+      supabase.rpc("get_distinct_principals"),
       supabase
         .from("master_outlet")
         .select("*")
@@ -52,9 +49,7 @@ export default async function DashboardPage() {
         .limit(20),
     ]);
 
-    const initialPrincipals = [
-      ...new Set((principalRows || []).map((r) => r.principal).filter(Boolean)),
-    ];
+    const initialPrincipals = (principalRows || []).map((r: any) => r.principal_name);
 
     return (
       <SalesmanDashboard 
