@@ -13,7 +13,6 @@ export const loginUser = async (dataLogin: {
     password: dataLogin.password,
   });
   if (error) return { error: error.message };
-  revalidatePath("/dashboard", "page");
   redirect("/dashboard");
 };
 

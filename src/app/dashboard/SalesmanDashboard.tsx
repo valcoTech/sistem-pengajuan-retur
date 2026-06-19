@@ -38,6 +38,17 @@ export default function SalesmanDashboard({
   const [activeTab, setActiveTab] = useState<"overview" | "create">("overview");
   const [requests, setRequests] = useState<ReturnRequest[]>(initialData);
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logoutUser();
+    } catch (e) {
+      setIsLoggingOut(false);
+      console.error("Logout error:", e);
+    }
+  };
   
   // Expanded rows state for history table
   const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
@@ -110,11 +121,12 @@ export default function SalesmanDashboard({
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-600 font-semibold max-w-[120px] truncate">{profile.full_name}</span>
           <button
-            onClick={() => logoutUser()}
-            className="p-1.5 bg-rose-50 text-rose-600 rounded-lg"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="p-1.5 bg-rose-50 text-rose-600 rounded-lg disabled:opacity-50"
             title="Logout"
           >
-            <LogOut size={16} />
+            <LogOut size={16} className={isLoggingOut ? "animate-spin" : ""} />
           </button>
         </div>
       </div>

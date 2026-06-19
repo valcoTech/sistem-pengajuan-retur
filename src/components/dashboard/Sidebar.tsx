@@ -29,6 +29,17 @@ export default function Sidebar({
   themeColor,
 }: SidebarProps) {
   const isIndigo = themeColor === "indigo";
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logoutUser();
+    } catch (e) {
+      setIsLoggingOut(false);
+      console.error("Logout error:", e);
+    }
+  };
 
   return (
     <aside className="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between p-6 shadow-sm">
@@ -84,11 +95,12 @@ export default function Sidebar({
           </div>
         </div>
         <button
-          onClick={() => logoutUser()}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-all duration-300 font-semibold text-sm"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-all duration-300 font-semibold text-sm disabled:opacity-50"
         >
-          <LogOut size={18} />
-          Logout
+          <LogOut size={18} className={isLoggingOut ? "animate-spin" : ""} />
+          {isLoggingOut ? "Logging out..." : "Logout"}
         </button>
       </div>
     </aside>
