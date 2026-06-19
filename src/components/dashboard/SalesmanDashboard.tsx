@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
-import { updateReturnRequest } from "@/app/retur/actions";
-import { logoutUser } from "@/app/auth/actions";
-import { ReturnRequest, Profile, CreateReturnRequestItemInput, MasterProduct, MasterOutlet } from "@/types/retur";
-import { toast } from "sonner";
-import Sidebar from "@/components/dashboard/Sidebar";
-import StatCard from "@/components/dashboard/StatCard";
-import SalesmanForm from "@/components/dashboard/SalesmanForm";
-import SalesmanHistory from "@/components/dashboard/SalesmanHistory";
+import React from "react";
+import { useSalesmanDashboard } from "@/hooks/useSalesmanDashboard";
+import { ReturnRequest, Profile, MasterProduct, MasterOutlet } from "@/types/retur";
+import Sidebar from "./Sidebar";
+import StatCard from "./StatCard";
+import SalesmanForm from "./SalesmanForm";
+import SalesmanHistory from "./SalesmanHistory";
 import { 
   LayoutDashboard, 
   PlusCircle, 
@@ -35,73 +33,29 @@ export default function SalesmanDashboard({
   initialPrincipals,
   masterOutlets,
 }: SalesmanDashboardProps) {
-  const [activeTab, setActiveTab] = useState<"overview" | "create">("overview");
-  const [requests, setRequests] = useState<ReturnRequest[]>(initialData);
-  const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      await logoutUser();
-    } catch (e) {
-      setIsLoggingOut(false);
-      console.error("Logout error:", e);
-    }
-  };
-  
-  // Expanded rows state for history table
-  const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
-
-  // State for items currently in the form (Header-Detail creation/edition)
-  const [formItems, setFormItems] = useState<CreateReturnRequestItemInput[]>([]);
-  const [outletName, setOutletName] = useState("");
-  const [outletNameError, setOutletNameError] = useState<string | null>(null);
-  const [principalName, setPrincipalName] = useState("");
-  const [principalNameError, setPrincipalNameError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleToggleExpand = (id: string) => {
-    setExpandedRequestId(prev => prev === id ? null : id);
-  };
-
-  const handleEdit = (req: ReturnRequest) => {
-    if (req.status !== "pending") {
-      toast.error("Hanya pengajuan berstatus pending yang dapat diedit.");
-      return;
-    }
-    setEditingRequestId(req.id);
-    
-    // Map existing items to form state
-    const mappedItems = (req.items || []).map(item => ({
-      product_name: item.product_name,
-      batch_number: item.batch_number,
-      expired_date: item.expired_date,
-      qty_return: item.qty_return,
-      reason: item.reason
-    }));
-    
-    setOutletName(req.outlet_name || "");
-    setPrincipalName(req.principal_name);
-    setFormItems(mappedItems);
-    setActiveTab("create");
-  };
-
-  const handleCancelEdit = () => {
-    setEditingRequestId(null);
-    setFormItems([]);
-    setOutletName("");
-    setPrincipalName("");
-    setOutletNameError(null);
-    setPrincipalNameError(null);
-    setActiveTab("overview");
-  };
-
-  // Stats calculation
-  const total = requests.length;
-  const pending = requests.filter(r => r.status === "pending").length;
-  const approved = requests.filter(r => r.status === "approved").length;
-  const rejected = requests.filter(r => r.status === "rejected").length;
+  const {
+    activeTab,
+    setActiveTab,
+    requests,
+    editingRequestId,
+    isLoggingOut,
+    expandedRequestId,
+    formItems,
+    setFormItems,
+    outletName,
+    setOutletName,
+    outletNameError,
+    principalName,
+    setPrincipalName,
+    principalNameError,
+    isSubmitting,
+    handleLogout,
+    handleToggleExpand,
+    handleEdit,
+    handleCancelEdit,
+    handleSubmit,
+    stats
+  } = useSalesmanDashboard(profile, initialData, masterProducts);
 
   const sidebarTabs = [
     { id: "overview", label: "Overview", icon: <LayoutDashboard size={18} /> },
@@ -164,10 +118,10 @@ export default function SalesmanDashboard({
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-              <StatCard title="Total" value={total} icon={<Layers size={20} />} color="indigo" />
-              <StatCard title="Pengajuan" value={pending} icon={<Clock size={20} />} color="amber" />
-              <StatCard title="Approve" value={approved} icon={<CheckCircle size={20} />} color="emerald" />
-              <StatCard title="Reject" value={rejected} icon={<XCircle size={20} />} color="rose" />
+              <StatCard title="Total" value={stats.total} icon={<Layers size={20} />} color="indigo" />
+              <StatCard title="Pengajuan" value={stats.pending} icon={<Clock size={20} />} color="amber" />
+              <StatCard title="Approve" value={stats.approved} icon={<CheckCircle size={20} />} color="emerald" />
+              <StatCard title="Reject" value={stats.rejected} icon={<XCircle size={20} />} color="rose" />
             </div>
 
             {/* List Table Component */}
@@ -213,58 +167,7 @@ export default function SalesmanDashboard({
               masterProducts={masterProducts}
               initialPrincipals={initialPrincipals}
               masterOutlets={masterOutlets}
-              onSubmit={async (e) => {
-                e.preventDefault();
-
-                // Validate outlet
-                if (!outletName || outletName.trim().length < 2) {
-                  setOutletNameError("Nama outlet minimal 2 karakter.");
-                  return;
-                }
-                setOutletNameError(null);
-
-                // Validate principal
-                if (!principalName || principalName.trim().length < 2) {
-                  setPrincipalNameError("Nama principal minimal 2 karakter.");
-                  return;
-                }
-                setPrincipalNameError(null);
-
-                if (formItems.length === 0) {
-                  toast.error("Minimal harus ada 1 produk di dalam daftar retur.");
-                  return;
-                }
-                setIsSubmitting(true);
-                const { createReturnRequest } = await import("@/app/retur/actions");
-                
-                if (editingRequestId) {
-                  const result = await updateReturnRequest({
-                    id: editingRequestId,
-                    outlet_name: outletName.trim(),
-                    principal_name: principalName.trim(),
-                    items: formItems
-                  });
-                  if (result.error) {
-                    toast.error(result.error);
-                  } else {
-                    toast.success("Pengajuan retur berhasil diperbarui!");
-                    window.location.reload();
-                  }
-                } else {
-                  const result = await createReturnRequest({
-                    outlet_name: outletName.trim(),
-                    principal_name: principalName.trim(),
-                    items: formItems
-                  });
-                  if (result.error) {
-                    toast.error(result.error);
-                  } else {
-                    toast.success("Pengajuan retur berhasil dibuat!");
-                    window.location.reload();
-                  }
-                }
-                setIsSubmitting(false);
-              }}
+              onSubmit={handleSubmit}
             />
           </div>
         )}

@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
-import SalesmanDashboard from "./SalesmanDashboard";
-import SpvDashboard from "./SpvDashboard";
+import SalesmanDashboard from "@/components/dashboard/SalesmanDashboard";
+import SpvDashboard from "@/components/dashboard/SpvDashboard";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
